@@ -21,7 +21,7 @@
             {{ article.views }} 阅读
           </span>
           <span class="likes">
-            <el-icon><Star /></el-icon>
+            <span class="emoji">{{ isLiked(article.id) ? '♥️' : '♡' }}</span>
             {{ article.likes + (isLiked(article.id) ? 1 : 0) }} 点赞
           </span>
         </div>
@@ -35,17 +35,17 @@
         <el-button type="primary" :icon="Back" @click="goBack">返回列表</el-button>
         <el-button :icon="Share">分享</el-button>
         <el-button 
-          :type="isFavorited(article.id) ? 'danger' : 'default'"
-          :icon="isFavorited(article.id) ? StarFilled : Star"
+          :type="isFavorited(article.id) ? 'warning' : 'default'"
           @click="handleFavorite"
         >
+          <span class="emoji">{{ isFavorited(article.id) ? '⭐️' : '☆' }}</span>
           {{ isFavorited(article.id) ? '已收藏' : '收藏' }}
         </el-button>
         <el-button 
           :type="isLiked(article.id) ? 'danger' : 'default'"
-          :icon="isLiked(article.id) ? StarFilled : Star"
           @click="handleLike"
         >
+          <span class="emoji">{{ isLiked(article.id) ? '♥️' : '♡' }}</span>
           {{ isLiked(article.id) ? '已点赞' : '点赞' }}
         </el-button>
       </div>
@@ -101,7 +101,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { View, Star, StarFilled, Back, Share, ChatDotRound } from '@element-plus/icons-vue'
+import { View, Back, Share, ChatDotRound } from '@element-plus/icons-vue'
 import { articles } from '../data/articles'
 import { useComments, useArticleActions } from '../store'
 

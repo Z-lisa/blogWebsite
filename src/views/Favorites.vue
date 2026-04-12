@@ -46,7 +46,7 @@
                 {{ article.views }}
               </span>
               <span class="stat-item">
-                <el-icon><Star /></el-icon>
+                <span class="emoji">⭐️</span>
                 {{ article.likes }}
               </span>
             </div>

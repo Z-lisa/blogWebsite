@@ -91,15 +91,6 @@
             <div class="card-image">
               <img :src="article.cover" :alt="article.title" loading="lazy" />
               <span class="card-category">{{ article.category }}</span>
-              <div class="card-overlay">
-                <button 
-                  class="action-btn favorite-btn"
-                  :class="{ active: isFavorited(article.id) }"
-                  @click.stop="handleFavorite(article.id)"
-                >
-                  <el-icon><StarFilled /></el-icon>
-                </button>
-              </div>
             </div>
             <div class="card-content">
               <h3 class="card-title">{{ article.title }}</h3>
@@ -126,8 +117,15 @@
                   :class="{ liked: isLiked(article.id) }"
                   @click.stop="handleLike(article.id)"
                 >
-                  <el-icon><Star /></el-icon>
+                  <span class="emoji-icon">{{ isLiked(article.id) ? '♥️' : '♡' }}</span>
                   {{ article.likes + (isLiked(article.id) ? 1 : 0) }}
+                </button>
+                <button 
+                  class="stat-item favorite-btn"
+                  :class="{ active: isFavorited(article.id) }"
+                  @click.stop="handleFavorite(article.id)"
+                >
+                  <span class="emoji-icon">{{ isFavorited(article.id) ? '⭐️' : '☆' }}</span>
                 </button>
               </div>
             </div>
@@ -219,7 +217,7 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { Search, Calendar, View, Star, StarFilled, TrendCharts, PriceTag } from '@element-plus/icons-vue'
+import { Search, Calendar, View, TrendCharts, PriceTag } from '@element-plus/icons-vue'
 import { articles, categories } from '../data/articles'
 import { useArticleActions, useTheme } from '../store'
 
@@ -844,6 +842,18 @@ onUnmounted(() => {
 }
 
 .like-btn.liked {
+  color: #f56c6c;
+}
+
+.favorite-btn {
+  transition: all 0.3s;
+}
+
+.favorite-btn:hover {
+  color: #f56c6c;
+}
+
+.favorite-btn.active {
   color: #f56c6c;
 }
 

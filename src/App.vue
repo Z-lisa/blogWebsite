@@ -9,7 +9,6 @@
         <nav class="nav">
           <router-link to="/" class="nav-link">首页</router-link>
           <a href="#" class="nav-link" @click.prevent="goToWriteBlog">写博客</a>
-          <a href="#" class="nav-link" @click.prevent="goToContribute">投稿</a>
           <router-link to="/favorites" class="nav-link">收藏夹</router-link>
         </nav>
         <div class="header-actions">
@@ -108,10 +107,6 @@
           <el-button type="primary" @click="goToWriteBlog">
             <el-icon><EditPen /></el-icon>
             写博客
-          </el-button>
-          <el-button @click="goToContribute">
-            <el-icon><Upload /></el-icon>
-            投稿
           </el-button>
           <el-button type="danger" @click="handleLogout">退出登录</el-button>
         </div>

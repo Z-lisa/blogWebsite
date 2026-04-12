@@ -102,3 +102,17 @@ html {
     --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
   }
 }
+
+.emoji-icon,
+.emoji {
+  font-size: 16px;
+  margin-right: 4px;
+}
+
+.liked {
+  color: #f56c6c !important;
+}
+
+.favorite-btn.active {
+  color: #e6a23c !important;
+}
