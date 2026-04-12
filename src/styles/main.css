@@ -1,0 +1,104 @@
+:root {
+  --primary-color: #409eff;
+  --bg-color: #ffffff;
+  --bg-secondary: #f5f7fa;
+  --text-color: #303133;
+  --text-secondary: #606266;
+  --border-color: #e4e7ed;
+  --card-bg: #ffffff;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+html.dark {
+  --primary-color: #409eff;
+  --bg-color: #141414;
+  --bg-secondary: #1d1d1d;
+  --text-color: #e5e5e5;
+  --text-secondary: #a3a3a3;
+  --border-color: #303030;
+  --card-bg: #1d1d1d;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  line-height: 1.6;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--primary-color);
+  --el-button-border-color: var(--primary-color);
+}
+
+.dark .el-card {
+  --el-card-bg-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+.dark .el-input__wrapper {
+  background-color: var(--bg-secondary);
+  box-shadow: 0 0 0 1px var(--border-color) inset;
+}
+
+.dark .el-input__inner {
+  color: var(--text-color);
+}
+
+.dark .el-pagination {
+  --el-pagination-bg-color: var(--bg-secondary);
+  --el-pagination-text-color: var(--text-color);
+  --el-pagination-button-color: var(--text-color);
+}
+
+.dark .el-textarea__inner {
+  background-color: var(--bg-secondary);
+  color: var(--text-color);
+  border-color: var(--border-color);
+}
+
+.dark .el-dialog {
+  --el-dialog-bg-color: var(--card-bg);
+}
+
+.dark .el-message-box {
+  --el-messagebox-title-color: var(--text-color);
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.light) {
+    --primary-color: #409eff;
+    --bg-color: #141414;
+    --bg-secondary: #1d1d1d;
+    --text-color: #e5e5e5;
+    --text-secondary: #a3a3a3;
+    --border-color: #303030;
+    --card-bg: #1d1d1d;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  }
+}
