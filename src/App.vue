@@ -172,8 +172,11 @@ const handleLogin = () => {
     return
   }
   
+  // 使用用户名作为用户ID，确保同一用户每次登录ID相同
+  const userId = loginForm.value.username.trim().toLowerCase()
+  
   login({
-    id: Date.now(),
+    id: userId,
     name: loginForm.value.username,
     email: `${loginForm.value.username}@blog.com`,
     avatar: generateAvatar(loginForm.value.username)
@@ -212,11 +215,17 @@ const goToContribute = () => {
 
 onMounted(() => {
   window.addEventListener('scroll', handleScroll)
+  window.addEventListener('show-login-dialog', handleShowLoginDialog)
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('show-login-dialog', handleShowLoginDialog)
 })
+
+const handleShowLoginDialog = () => {
+  showLoginDialog.value = true
+}
 </script>
 
 <style scoped>
