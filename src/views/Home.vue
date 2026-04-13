@@ -50,7 +50,7 @@
         </button>
       </div>
       <div class="filter-actions">
-        <el-select v-model="sortBy" placeholder="排序方式" class="sort-select">
+        <el-select v-model="sortBy" placeholder="排序方式" class="sort-select" @change="handleSortChange">
           <el-option label="最新发布" value="latest" />
           <el-option label="最多阅读" value="views" />
           <el-option label="最多点赞" value="likes" />
@@ -219,11 +219,12 @@ import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { Search, Calendar, View, TrendCharts, PriceTag } from '@element-plus/icons-vue'
 import { articles, categories } from '../data/articles'
-import { useArticleActions, useTheme } from '../store'
+import { useArticleActions, useTheme, useUser } from '../store'
 
 const router = useRouter()
-const { isLiked, toggleLike, isFavorited, toggleFavorite, getFavoriteArticles } = useArticleActions()
+const { isLiked, toggleLike, isFavorited, toggleFavorite, getFavoriteArticles, currentUserId } = useArticleActions()
 const { isDark } = useTheme()
+const { isLoggedIn, showLoginDialog } = useUser()
 
 const searchKeyword = ref('')
 const currentPage = ref(1)
@@ -281,11 +282,17 @@ const hotArticles = computed(() => {
 })
 
 const favoriteArticles = computed(() => {
+  currentUserId.value
   return getFavoriteArticles(articles)
 })
 
 const selectCategory = (category) => {
   selectedCategory.value = category
+  currentPage.value = 1
+}
+
+const handleSortChange = () => {
+  currentPage.value = 1
 }
 
 const handleSearch = () => {
@@ -302,11 +309,21 @@ const handlePageChange = (val) => {
 }
 
 const handleLike = (id) => {
+  if (!isLoggedIn.value) {
+    ElMessage.warning('请先登录后再点赞')
+    showLoginDialog()
+    return
+  }
   const liked = toggleLike(id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = (id) => {
+  if (!isLoggedIn.value) {
+    ElMessage.warning('请先登录后再收藏')
+    showLoginDialog()
+    return
+  }
   const favorited = toggleFavorite(id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }

@@ -1,17 +1,40 @@
-import { reactive, watch } from 'vue'
+import { reactive, watch, computed, toRefs } from 'vue'
 
 const THEME_KEY = 'blog-theme'
 const LIKES_KEY = 'blog-likes'
 const FAVORITES_KEY = 'blog-favorites'
 const USER_KEY = 'blog-user'
 
+const GUEST_USER_ID = 'guest'
+
 const state = reactive({
   isDark: localStorage.getItem(THEME_KEY) === 'dark',
   comments: JSON.parse(localStorage.getItem('blog-comments') || '[]'),
-  likes: JSON.parse(localStorage.getItem(LIKES_KEY) || '{}'),
-  favorites: JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'),
+  userLikes: JSON.parse(localStorage.getItem(LIKES_KEY) || '{}'),
+  userFavorites: JSON.parse(localStorage.getItem(FAVORITES_KEY) || '{}'),
   user: JSON.parse(localStorage.getItem(USER_KEY) || 'null')
 })
+
+watch(() => state.userLikes, (val) => {
+  localStorage.setItem(LIKES_KEY, JSON.stringify(val))
+}, { deep: true })
+
+watch(() => state.userFavorites, (val) => {
+  localStorage.setItem(FAVORITES_KEY, JSON.stringify(val))
+}, { deep: true })
+
+const getCurrentUserId = () => {
+  return state.user ? String(state.user.id) : GUEST_USER_ID
+}
+
+const ensureUserData = (userId) => {
+  if (!state.userLikes[userId]) {
+    state.userLikes[userId] = {}
+  }
+  if (!state.userFavorites[userId]) {
+    state.userFavorites[userId] = []
+  }
+}
 
 watch(() => state.isDark, (isDark) => {
   localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light')
@@ -64,38 +87,51 @@ export function useComments() {
 }
 
 export function useArticleActions() {
+  const currentUserId = computed(() => getCurrentUserId())
+  
   const isLiked = (articleId) => {
-    return state.likes[articleId] || false
+    const userId = getCurrentUserId()
+    ensureUserData(userId)
+    return state.userLikes[userId][articleId] || false
   }
 
   const toggleLike = (articleId) => {
-    state.likes[articleId] = !state.likes[articleId]
-    localStorage.setItem(LIKES_KEY, JSON.stringify(state.likes))
-    return state.likes[articleId]
+    const userId = getCurrentUserId()
+    ensureUserData(userId)
+    state.userLikes[userId][articleId] = !state.userLikes[userId][articleId]
+    localStorage.setItem(LIKES_KEY, JSON.stringify(state.userLikes))
+    return state.userLikes[userId][articleId]
   }
 
   const isFavorited = (articleId) => {
-    return state.favorites.includes(articleId)
+    const userId = getCurrentUserId()
+    ensureUserData(userId)
+    return state.userFavorites[userId].includes(articleId)
   }
 
   const toggleFavorite = (articleId) => {
-    const index = state.favorites.indexOf(articleId)
+    const userId = getCurrentUserId()
+    ensureUserData(userId)
+    const index = state.userFavorites[userId].indexOf(articleId)
     if (index > -1) {
-      state.favorites.splice(index, 1)
+      state.userFavorites[userId].splice(index, 1)
     } else {
-      state.favorites.push(articleId)
+      state.userFavorites[userId].push(articleId)
     }
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites))
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.userFavorites))
     return isFavorited(articleId)
   }
 
   const getFavoriteArticles = (articles) => {
-    return articles.filter(a => state.favorites.includes(a.id))
+    const userId = getCurrentUserId()
+    ensureUserData(userId)
+    return articles.filter(a => state.userFavorites[userId].includes(a.id))
   }
 
   return {
-    likes: state.likes,
-    favorites: state.favorites,
+    userLikes: state.userLikes,
+    userFavorites: state.userFavorites,
+    currentUserId,
     isLiked,
     toggleLike,
     isFavorited,
@@ -103,6 +139,10 @@ export function useArticleActions() {
     getFavoriteArticles
   }
 }
+
+const loginDialogState = reactive({
+  show: false
+})
 
 export function useUser() {
   const login = (userData) => {
@@ -115,15 +155,28 @@ export function useUser() {
     localStorage.removeItem(USER_KEY)
   }
 
-  const isLoggedIn = () => {
+  const isLoggedIn = computed(() => {
     return state.user !== null
+  })
+
+  const showLoginDialog = () => {
+    loginDialogState.show = true
   }
 
+  const hideLoginDialog = () => {
+    loginDialogState.show = false
+  }
+
+  const userRef = computed(() => state.user)
+
   return {
-    user: state.user,
+    user: userRef,
     login,
     logout,
-    isLoggedIn
+    isLoggedIn,
+    loginDialogState,
+    showLoginDialog,
+    hideLoginDialog
   }
 }
 
