@@ -173,7 +173,7 @@ const handleLogin = () => {
   }
   
   login({
-    id: Date.now(),
+    id: `user_${loginForm.value.username}`,
     name: loginForm.value.username,
     email: `${loginForm.value.username}@blog.com`,
     avatar: generateAvatar(loginForm.value.username)

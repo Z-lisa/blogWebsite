@@ -219,11 +219,12 @@ import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
 import { Search, Calendar, View, TrendCharts, PriceTag } from '@element-plus/icons-vue'
 import { articles, categories } from '../data/articles'
-import { useArticleActions, useTheme } from '../store'
+import { useArticleActions, useTheme, useUser } from '../store'
 
 const router = useRouter()
 const { isLiked, toggleLike, isFavorited, toggleFavorite, getFavoriteArticles } = useArticleActions()
 const { isDark } = useTheme()
+const { isLoggedIn } = useUser()
 
 const searchKeyword = ref('')
 const currentPage = ref(1)
@@ -244,7 +245,7 @@ let topArticlesChart = null
 let activityChart = null
 
 const filteredArticles = computed(() => {
-  let result = articles
+  let result = [...articles]
 
   if (selectedCategory.value) {
     result = result.filter(a => a.category === selectedCategory.value)
@@ -286,6 +287,7 @@ const favoriteArticles = computed(() => {
 
 const selectCategory = (category) => {
   selectedCategory.value = category
+  currentPage.value = 1
 }
 
 const handleSearch = () => {
@@ -294,6 +296,7 @@ const handleSearch = () => {
 
 const handleSizeChange = (val) => {
   pageSize.value = val
+  currentPage.value = 1
 }
 
 const handlePageChange = (val) => {
@@ -302,11 +305,19 @@ const handlePageChange = (val) => {
 }
 
 const handleLike = (id) => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再点赞')
+    return
+  }
   const liked = toggleLike(id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = (id) => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再收藏')
+    return
+  }
   const favorited = toggleFavorite(id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }
@@ -493,6 +504,10 @@ const resizeCharts = () => {
 
 watch(chartPeriod, () => {
   initCharts()
+})
+
+watch(sortBy, () => {
+  currentPage.value = 1
 })
 
 watch(isDark, () => {

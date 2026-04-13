@@ -1,17 +1,37 @@
-import { reactive, watch } from 'vue'
+import { reactive, watch, computed } from 'vue'
 
 const THEME_KEY = 'blog-theme'
-const LIKES_KEY = 'blog-likes'
-const FAVORITES_KEY = 'blog-favorites'
 const USER_KEY = 'blog-user'
+
+const getUserStorageKey = (key) => {
+  const user = JSON.parse(localStorage.getItem(USER_KEY) || 'null')
+  return user ? `${key}_${user.id}` : `${key}_guest`
+}
+
+const loadUserData = () => {
+  const likesKey = getUserStorageKey('blog-likes')
+  const favoritesKey = getUserStorageKey('blog-favorites')
+  return {
+    likes: JSON.parse(localStorage.getItem(likesKey) || '{}'),
+    favorites: JSON.parse(localStorage.getItem(favoritesKey) || '[]')
+  }
+}
 
 const state = reactive({
   isDark: localStorage.getItem(THEME_KEY) === 'dark',
   comments: JSON.parse(localStorage.getItem('blog-comments') || '[]'),
-  likes: JSON.parse(localStorage.getItem(LIKES_KEY) || '{}'),
-  favorites: JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]'),
+  likes: {},
+  favorites: [],
   user: JSON.parse(localStorage.getItem(USER_KEY) || 'null')
 })
+
+const refreshUserData = () => {
+  const userData = loadUserData()
+  state.likes = userData.likes
+  state.favorites = userData.favorites
+}
+
+refreshUserData()
 
 watch(() => state.isDark, (isDark) => {
   localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light')
@@ -64,13 +84,23 @@ export function useComments() {
 }
 
 export function useArticleActions() {
+  const saveLikes = () => {
+    const likesKey = getUserStorageKey('blog-likes')
+    localStorage.setItem(likesKey, JSON.stringify(state.likes))
+  }
+
+  const saveFavorites = () => {
+    const favoritesKey = getUserStorageKey('blog-favorites')
+    localStorage.setItem(favoritesKey, JSON.stringify(state.favorites))
+  }
+
   const isLiked = (articleId) => {
     return state.likes[articleId] || false
   }
 
   const toggleLike = (articleId) => {
     state.likes[articleId] = !state.likes[articleId]
-    localStorage.setItem(LIKES_KEY, JSON.stringify(state.likes))
+    saveLikes()
     return state.likes[articleId]
   }
 
@@ -85,7 +115,7 @@ export function useArticleActions() {
     } else {
       state.favorites.push(articleId)
     }
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(state.favorites))
+    saveFavorites()
     return isFavorited(articleId)
   }
 
@@ -108,11 +138,13 @@ export function useUser() {
   const login = (userData) => {
     state.user = userData
     localStorage.setItem(USER_KEY, JSON.stringify(userData))
+    refreshUserData()
   }
 
   const logout = () => {
     state.user = null
     localStorage.removeItem(USER_KEY)
+    refreshUserData()
   }
 
   const isLoggedIn = () => {
@@ -120,7 +152,7 @@ export function useUser() {
   }
 
   return {
-    user: state.user,
+    user: computed(() => state.user),
     login,
     logout,
     isLoggedIn

@@ -58,17 +58,22 @@
       </h2>
 
       <div class="comment-form">
-        <el-input
-          v-model="commentForm.name"
-          placeholder="你的昵称"
-          class="comment-input"
-        />
+        <div v-if="isLoggedIn()" class="logged-user">
+          <img :src="user?.avatar" class="user-avatar-small" />
+          <span class="user-name">{{ user?.name }}</span>
+        </div>
+        <div v-else class="login-tip">
+          <el-alert type="info" :closable="false" show-icon>
+            请先登录后再发表评论
+          </el-alert>
+        </div>
         <el-input
           v-model="commentForm.content"
           type="textarea"
           placeholder="写下你的评论..."
           :rows="3"
           class="comment-textarea"
+          :disabled="!isLoggedIn()"
         />
         <el-button type="primary" @click="submitComment" :disabled="!canSubmit">
           发表评论
@@ -103,30 +108,37 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View, Back, Share, ChatDotRound } from '@element-plus/icons-vue'
 import { articles } from '../data/articles'
-import { useComments, useArticleActions } from '../store'
+import { useComments, useArticleActions, useUser } from '../store'
 
 const route = useRoute()
 const router = useRouter()
 const { getComments, addComment } = useComments()
 const { isLiked, toggleLike, isFavorited, toggleFavorite } = useArticleActions()
+const { user, isLoggedIn } = useUser()
 
 const article = ref(null)
 const commentForm = ref({
-  name: '',
   content: ''
 })
 
 const comments = computed(() => getComments(article.value?.id))
 
 const canSubmit = computed(() => {
-  return commentForm.value.name.trim() && commentForm.value.content.trim()
+  return isLoggedIn() && commentForm.value.content.trim()
 })
 
 const submitComment = () => {
-  if (!canSubmit.value) return
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再发表评论')
+    return
+  }
+  if (!commentForm.value.content.trim()) {
+    ElMessage.warning('请输入评论内容')
+    return
+  }
   
   addComment(article.value.id, {
-    name: commentForm.value.name.trim(),
+    name: user.value.name,
     content: commentForm.value.content.trim()
   })
   
@@ -135,11 +147,19 @@ const submitComment = () => {
 }
 
 const handleLike = () => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再点赞')
+    return
+  }
   const liked = toggleLike(article.value.id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = () => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再收藏')
+    return
+  }
   const favorited = toggleFavorite(article.value.id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }
@@ -368,6 +388,28 @@ onMounted(() => {
   flex-direction: column;
   gap: 12px;
   margin-bottom: 32px;
+}
+
+.logged-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.user-avatar-small {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.user-name {
+  font-weight: 500;
+  color: var(--text-color);
+}
+
+.login-tip {
+  margin-bottom: 8px;
 }
 
 .comment-input {
