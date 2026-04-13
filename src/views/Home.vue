@@ -209,6 +209,18 @@
         </div>
       </aside>
     </div>
+
+    <!-- 登录提示对话框 -->
+    <el-dialog v-model="showLoginDialog" title="提示" width="400px" center>
+      <div class="login-dialog-content">
+        <el-icon class="login-icon"><Warning /></el-icon>
+        <p>您需要先登录才能进行此操作</p>
+      </div>
+      <template #footer>
+        <el-button @click="showLoginDialog = false">取消</el-button>
+        <el-button type="primary" @click="goToLogin">去登录</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -217,13 +229,20 @@ import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as echarts from 'echarts'
-import { Search, Calendar, View, TrendCharts, PriceTag } from '@element-plus/icons-vue'
+import { Search, Calendar, View, TrendCharts, PriceTag, Star, Warning } from '@element-plus/icons-vue'
 import { articles, categories } from '../data/articles'
-import { useArticleActions, useTheme } from '../store'
+import { useArticleActions, useTheme, useUser } from '../store'
 
 const router = useRouter()
 const { isLiked, toggleLike, isFavorited, toggleFavorite, getFavoriteArticles } = useArticleActions()
 const { isDark } = useTheme()
+const { isLoggedIn } = useUser()
+
+// 登录对话框相关
+const showLoginDialog = ref(false)
+const openLoginDialog = () => {
+  showLoginDialog.value = true
+}
 
 const searchKeyword = ref('')
 const currentPage = ref(1)
@@ -244,7 +263,8 @@ let topArticlesChart = null
 let activityChart = null
 
 const filteredArticles = computed(() => {
-  let result = articles
+  // 创建数组副本，避免修改原始数据
+  let result = [...articles]
 
   if (selectedCategory.value) {
     result = result.filter(a => a.category === selectedCategory.value)
@@ -259,12 +279,13 @@ const filteredArticles = computed(() => {
     )
   }
 
+  // 排序前先创建副本
   if (sortBy.value === 'latest') {
-    result.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime))
+    result = result.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime))
   } else if (sortBy.value === 'views') {
-    result.sort((a, b) => b.views - a.views)
+    result = result.sort((a, b) => b.views - a.views)
   } else if (sortBy.value === 'likes') {
-    result.sort((a, b) => b.likes - a.likes)
+    result = result.sort((a, b) => b.likes - a.likes)
   }
 
   return result
@@ -302,17 +323,33 @@ const handlePageChange = (val) => {
 }
 
 const handleLike = (id) => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再点赞')
+    openLoginDialog()
+    return
+  }
   const liked = toggleLike(id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = (id) => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再收藏')
+    openLoginDialog()
+    return
+  }
   const favorited = toggleFavorite(id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }
 
 const goToArticle = (id) => {
   router.push(`/article/${id}`)
+}
+
+const goToLogin = () => {
+  showLoginDialog.value = false
+  // 触发全局登录对话框
+  window.dispatchEvent(new CustomEvent('show-login-dialog'))
 }
 
 const searchByTag = (tag) => {
@@ -1013,6 +1050,24 @@ onUnmounted(() => {
 .article-list-leave-to {
   opacity: 0;
   transform: scale(0.9);
+}
+
+.login-dialog-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.login-icon {
+  font-size: 48px;
+  color: #e6a23c;
+}
+
+.login-dialog-content p {
+  color: var(--text-color);
+  font-size: 16px;
 }
 
 @media (max-width: 1200px) {

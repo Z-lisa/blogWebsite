@@ -58,11 +58,14 @@
       </h2>
 
       <div class="comment-form">
-        <el-input
-          v-model="commentForm.name"
-          placeholder="你的昵称"
-          class="comment-input"
-        />
+        <div v-if="isLoggedIn()" class="comment-user-info">
+          <img :src="user?.avatar" class="comment-user-avatar" />
+          <span class="comment-user-name">{{ user?.name }}</span>
+        </div>
+        <div v-else class="comment-login-tip">
+          <el-button type="primary" link @click="$emit('show-login')">登录</el-button>
+          <span>后发表评论</span>
+        </div>
         <el-input
           v-model="commentForm.content"
           type="textarea"
@@ -95,38 +98,69 @@
       <el-button type="primary" @click="goBack">返回首页</el-button>
     </el-empty>
   </div>
+
+  <!-- 登录提示对话框 -->
+  <el-dialog v-model="showLoginDialog" title="提示" width="400px" center>
+    <div class="login-dialog-content">
+      <el-icon class="login-icon"><Warning /></el-icon>
+      <p>您需要先登录才能进行此操作</p>
+    </div>
+    <template #footer>
+      <el-button @click="showLoginDialog = false">取消</el-button>
+      <el-button type="primary" @click="goToLogin">去登录</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { View, Back, Share, ChatDotRound } from '@element-plus/icons-vue'
+import { View, Back, Share, ChatDotRound, Warning } from '@element-plus/icons-vue'
 import { articles } from '../data/articles'
-import { useComments, useArticleActions } from '../store'
+import { useComments, useArticleActions, useUser } from '../store'
 
 const route = useRoute()
 const router = useRouter()
 const { getComments, addComment } = useComments()
 const { isLiked, toggleLike, isFavorited, toggleFavorite } = useArticleActions()
+const { user, isLoggedIn } = useUser()
+
+// 登录对话框相关
+const showLoginDialog = ref(false)
+const openLoginDialog = () => {
+  showLoginDialog.value = true
+}
+const goToLogin = () => {
+  showLoginDialog.value = false
+  // 触发全局登录对话框
+  window.dispatchEvent(new CustomEvent('show-login-dialog'))
+}
 
 const article = ref(null)
 const commentForm = ref({
-  name: '',
   content: ''
 })
 
 const comments = computed(() => getComments(article.value?.id))
 
 const canSubmit = computed(() => {
-  return commentForm.value.name.trim() && commentForm.value.content.trim()
+  return commentForm.value.content.trim()
 })
 
 const submitComment = () => {
-  if (!canSubmit.value) return
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再发表评论')
+    return
+  }
+  
+  if (!canSubmit.value) {
+    ElMessage.warning('请输入评论内容')
+    return
+  }
   
   addComment(article.value.id, {
-    name: commentForm.value.name.trim(),
+    name: user.value?.name || '匿名用户',
     content: commentForm.value.content.trim()
   })
   
@@ -135,11 +169,21 @@ const submitComment = () => {
 }
 
 const handleLike = () => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再点赞')
+    openLoginDialog()
+    return
+  }
   const liked = toggleLike(article.value.id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = () => {
+  if (!isLoggedIn()) {
+    ElMessage.warning('请先登录后再收藏')
+    openLoginDialog()
+    return
+  }
   const favorited = toggleFavorite(article.value.id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }
@@ -151,6 +195,8 @@ const goBack = () => {
 onMounted(() => {
   const id = parseInt(route.params.id)
   article.value = articles.find(a => a.id === id)
+  // 滚动到顶部
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 })
 </script>
 
@@ -370,8 +416,32 @@ onMounted(() => {
   margin-bottom: 32px;
 }
 
-.comment-input {
-  max-width: 300px;
+.comment-user-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  width: fit-content;
+}
+
+.comment-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+
+.comment-user-name {
+  font-weight: 500;
+  color: var(--text-color);
+}
+
+.comment-login-tip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
 }
 
 .comment-textarea {
@@ -424,6 +494,24 @@ onMounted(() => {
 
 .not-found {
   padding: 60px 0;
+}
+
+.login-dialog-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.login-icon {
+  font-size: 48px;
+  color: #e6a23c;
+}
+
+.login-dialog-content p {
+  color: var(--text-color);
+  font-size: 16px;
 }
 
 @media (max-width: 768px) {
