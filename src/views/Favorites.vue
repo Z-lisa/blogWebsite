@@ -70,10 +70,11 @@ import { articles } from '../data/articles'
 import { useArticleActions, useUser } from '../store'
 
 const router = useRouter()
-const { isFavorited, toggleFavorite, getFavoriteArticles } = useArticleActions()
+const { isFavorited, toggleFavorite, getFavoriteArticles, currentUserId } = useArticleActions()
 const { user } = useUser()
 
 const favoriteArticles = computed(() => {
+  currentUserId.value
   return getFavoriteArticles(articles)
 })
 

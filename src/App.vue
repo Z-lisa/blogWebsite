@@ -116,7 +116,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Sunny, Moon, EditPen, Top, InfoFilled, Upload } from '@element-plus/icons-vue'
@@ -124,11 +124,24 @@ import { useTheme, useUser } from './store'
 
 const router = useRouter()
 const { isDark, toggleTheme } = useTheme()
-const { user, login, logout } = useUser()
+const { user, login, logout, loginDialogState, hideLoginDialog } = useUser()
 
 const showBackTop = ref(false)
 const showLoginDialog = ref(false)
 const showUserMenu = ref(false)
+
+watch(() => loginDialogState.show, (val) => {
+  showLoginDialog.value = val
+  if (!val) {
+    hideLoginDialog()
+  }
+}, { immediate: true })
+
+watch(showLoginDialog, (val) => {
+  if (!val) {
+    hideLoginDialog()
+  }
+})
 const loginForm = ref({
   username: '',
   password: ''

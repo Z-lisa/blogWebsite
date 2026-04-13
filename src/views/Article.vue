@@ -62,6 +62,7 @@
           v-model="commentForm.name"
           placeholder="你的昵称"
           class="comment-input"
+          :disabled="isLoggedIn"
         />
         <el-input
           v-model="commentForm.content"
@@ -98,17 +99,26 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { View, Back, Share, ChatDotRound } from '@element-plus/icons-vue'
 import { articles } from '../data/articles'
-import { useComments, useArticleActions } from '../store'
+import { useComments, useArticleActions, useUser } from '../store'
 
 const route = useRoute()
 const router = useRouter()
 const { getComments, addComment } = useComments()
-const { isLiked, toggleLike, isFavorited, toggleFavorite } = useArticleActions()
+const { isLiked, toggleLike, isFavorited, toggleFavorite, currentUserId } = useArticleActions()
+const { user, isLoggedIn, showLoginDialog } = useUser()
+
+watch(user, () => {
+  if (isLoggedIn.value && user.value) {
+    commentForm.value.name = user.value.name
+  } else {
+    commentForm.value.name = ''
+  }
+}, { immediate: true })
 
 const article = ref(null)
 const commentForm = ref({
@@ -125,8 +135,10 @@ const canSubmit = computed(() => {
 const submitComment = () => {
   if (!canSubmit.value) return
   
+  const commentName = isLoggedIn.value && user.value ? user.value.name : commentForm.value.name.trim()
+  
   addComment(article.value.id, {
-    name: commentForm.value.name.trim(),
+    name: commentName,
     content: commentForm.value.content.trim()
   })
   
@@ -135,11 +147,21 @@ const submitComment = () => {
 }
 
 const handleLike = () => {
+  if (!isLoggedIn.value) {
+    ElMessage.warning('请先登录后再点赞')
+    showLoginDialog()
+    return
+  }
   const liked = toggleLike(article.value.id)
   ElMessage.success(liked ? '点赞成功！' : '已取消点赞')
 }
 
 const handleFavorite = () => {
+  if (!isLoggedIn.value) {
+    ElMessage.warning('请先登录后再收藏')
+    showLoginDialog()
+    return
+  }
   const favorited = toggleFavorite(article.value.id)
   ElMessage.success(favorited ? '收藏成功！' : '已取消收藏')
 }
@@ -149,6 +171,7 @@ const goBack = () => {
 }
 
 onMounted(() => {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
   const id = parseInt(route.params.id)
   article.value = articles.find(a => a.id === id)
 })
